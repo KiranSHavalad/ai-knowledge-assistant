@@ -14,6 +14,8 @@ from app.services.vector_store import (
     store_chunks,
     get_collection_count
 )
+from app.schemas.chat import RAGChatResponse
+from app.services.rag_service import generate_rag_response
 
 
 app = FastAPI(
@@ -140,3 +142,20 @@ def document_stats():
         "total_chunks": get_collection_count()
     }
 
+
+@app.post(
+    "/api/rag/chat",
+    response_model=RAGChatResponse
+)
+def rag_chat(request: ChatRequest):
+
+    try:
+        result = generate_rag_response(request.question)
+
+        return RAGChatResponse(**result)
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=503,
+            detail=f"RAG service error: {str(error)}"
+        )
