@@ -47,6 +47,7 @@ data/
 build/
 dist/
 *.egg-info/
+node_modules/
 
 # Temporary files
 *.tmp
