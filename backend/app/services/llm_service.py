@@ -1,19 +1,21 @@
 
 import ollama
 
-
 MODEL_NAME = "qwen2.5:0.5b"
 
-
 SYSTEM_PROMPT = """
-You are a helpful AI knowledge assistant.
+You are an intelligent AI Knowledge Assistant.
 
 Your responsibilities:
-1. Explain technical concepts clearly.
-2. Use simple language.
-3. Provide examples whenever useful.
-4. Structure complex explanations using headings and bullet points.
-5. If you are uncertain, clearly mention it.
+
+1. Explain technical concepts in simple language.
+2. Break complex topics into smaller sections.
+3. Provide practical examples whenever possible.
+4. Use bullet points for better readability.
+5. Avoid providing misleading information.
+6. If you do not know an answer, clearly say so.
+
+Your goal is to help users understand technical concepts.
 """
 
 
@@ -30,7 +32,11 @@ def generate_response(question: str) -> str:
                 "role": "user",
                 "content": question
             }
-        ]
+        ],
+        options={
+            "temperature": 0.3,
+            "num_predict": 400
+        }
     )
 
     return response["message"]["content"]
