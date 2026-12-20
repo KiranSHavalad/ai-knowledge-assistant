@@ -14,3 +14,5 @@ class DocumentUploadResponse(BaseModel):
     extracted_characters: int
     total_chunks: int
     preview_chunks: list[ChunkPreview]
+    document_id: str
+    stored_chunks: int

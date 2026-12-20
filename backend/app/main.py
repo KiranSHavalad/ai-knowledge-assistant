@@ -8,6 +8,12 @@ from app.services.llm_service import (
 )
 from app.schemas.document import DocumentUploadResponse
 from app.services.document_service import process_pdf
+from app.services.embedding_service import generate_embeddings
+
+from app.services.vector_store import (
+    store_chunks,
+    get_collection_count
+)
 
 
 app = FastAPI(
@@ -51,7 +57,6 @@ def chat(request: ChatRequest):
         )
         
 
-
 @app.post(
     "/api/documents/upload",
     response_model=DocumentUploadResponse
@@ -79,20 +84,39 @@ async def upload_document(file: UploadFile = File(...)):
                 detail="PDF size must not exceed 10 MB"
             )
 
+        # Step 1: Extract and chunk PDF
         result = process_pdf(file_content)
 
-        if not result["chunks"]:
+        chunks = result["chunks"]
+
+        if not chunks:
             raise HTTPException(
                 status_code=422,
                 detail="No extractable text found in this PDF"
             )
 
+        # Step 2: Generate embeddings
+        texts = [
+            chunk["text"] for chunk in chunks
+        ]
+
+        embeddings = generate_embeddings(texts)
+
+        # Step 3: Store in ChromaDB
+        storage_result = store_chunks(
+            filename=file.filename,
+            chunks=chunks,
+            embeddings=embeddings
+        )
+
         return DocumentUploadResponse(
             filename=file.filename,
             total_pages=result["total_pages"],
             extracted_characters=result["extracted_characters"],
-            total_chunks=len(result["chunks"]),
-            preview_chunks=result["chunks"][:3]
+            total_chunks=len(chunks),
+            preview_chunks=chunks[:3],
+            document_id=storage_result["document_id"],
+            stored_chunks=storage_result["stored_chunks"]
         )
 
     except HTTPException:
@@ -100,9 +124,19 @@ async def upload_document(file: UploadFile = File(...)):
 
     except Exception:
         raise HTTPException(
-            status_code=400,
-            detail="Unable to process PDF. Please check the file."
+            status_code=503,
+            detail="Document processing or vector storage failed"
         )
 
     finally:
         await file.close()
+
+
+@app.get("/api/documents/stats")
+def document_stats():
+
+    return {
+        "collection": "knowledge_documents",
+        "total_chunks": get_collection_count()
+    }
+

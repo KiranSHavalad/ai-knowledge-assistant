@@ -6,7 +6,7 @@ from app.services.embedding_service import generate_embeddings
 
 sentences = [
     "Artificial Intelligence helps machines perform intelligent tasks.",
-    "AI enables computers to perform tasks that normally require human intelligence.",
+    "AI enables computers to perform tasks that normally require human .",
     "I enjoy eating pizza and burgers."
 ]
 
